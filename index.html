@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>店舗OS ライト版の見本</title>
+<meta name="robots" content="noindex, nofollow">
+<!-- 経営者向けの「機能をしぼった版」の見本。店の名前だけ HTMC のサイトから借りていて、売上・予算・日報・口コミはすべて作りもの。
+     本物のデータにも、外のサービスにもつないでいない。割烹1店の版は kappo.html。 -->
+<style>
+:root {
+  color-scheme: light;
+  --page: #f4f3f0; --surface: #fcfcfb; --line: #e3e1db;
+  --text: #0b0b0b; --text-2: #52514e; --text-3: #7a7872;
+  --accent: #2a78d6; --accent-ink: #ffffff; --accent-soft: #bcd6f5; --track: #eeedea;
+  --good: #0a8a0a; --warn: #b87900; --bad: #c43030; --star: #e39a00;
+  --good-bg: #e9f6e9; --warn-bg: #fff6df; --bad-bg: #fdecec; --badge: #d03b3b; --badge-ink: #ffffff;
+  --shadow: rgba(0,0,0,.25);
+  --radius: 14px;
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", Meiryo, sans-serif;
+}
+/* 暗い画面。見る人が明るい・暗いを選んだときは、その選びを優先する */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #111110; --surface: #1a1a19; --line: #33332f;
+    --text: #ffffff; --text-2: #c3c2b7; --text-3: #8f8e85;
+    --accent: #3987e5; --accent-soft: #2b5791; --track: #2a2a27;
+    --good: #35c235; --warn: #eda100; --bad: #f07070; --star: #eda100;
+    --good-bg: #16301a; --warn-bg: #3a2f10; --bad-bg: #3d1b1b; --badge: #d03b3b;
+    --shadow: rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #111110; --surface: #1a1a19; --line: #33332f;
+    --text: #ffffff; --text-2: #c3c2b7; --text-3: #8f8e85;
+    --accent: #3987e5; --accent-soft: #2b5791; --track: #2a2a27;
+    --good: #35c235; --warn: #eda100; --bad: #f07070; --star: #eda100;
+    --good-bg: #16301a; --warn-bg: #3a2f10; --bad-bg: #3d1b1b; --badge: #d03b3b;
+    --shadow: rgba(0,0,0,.5);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--text); font-size: 15px; line-height: 1.6; }
+button, textarea, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.app { max-width: 430px; margin: 0 auto; min-height: 100vh; padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--text-2); }
+.small { font-size: 12.5px; }
+
+/* 上の帯（会社の名前と、店舗の切り替え） */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--page); }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--page); border-bottom: 1px solid var(--line); }
+.top .row { display: flex; align-items: center; gap: 8px; padding-block: 12px 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.top .store { font-weight: 700; font-size: 16px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tag { font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-2); white-space: nowrap; }
+.top .date { font-size: 13px; color: var(--text-2); white-space: nowrap; }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 13.5px; color: var(--text-2); white-space: nowrap; }
+.chips button[aria-pressed="true"] { background: var(--text); color: var(--page); border-color: var(--text); font-weight: 700; }
+
+main { padding-block: 14px 0; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 14px; }
+main > * { min-width: 0; }
+.demo { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); font-size: 12.5px; font-weight: 600; line-height: 1.5; }
+.scope { font-size: 18px; font-weight: 700; margin: 0 2px -4px; line-height: 1.35; }
+.scope small { display: block; font-size: 12.5px; font-weight: 400; color: var(--text-2); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.card h2 { font-size: 13px; font-weight: 600; color: var(--text-2); margin: 0 0 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.card h2 span { font-weight: 400; font-size: 12px; color: var(--text-3); }
+h3.sec { font-size: 14px; margin: 8px 2px -4px; }
+
+/* 数字 */
+.big { font-size: 36px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+.label { font-size: 12.5px; color: var(--text-2); }
+.bar { display: block; position: relative; height: 10px; border-radius: 999px; background: var(--track); overflow: hidden; margin: 10px 0 6px; }
+.bar i, .bar em { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--accent); max-width: 100%; }
+.bar em { background: var(--accent-soft); }
+.bar.done i { background: var(--good); }
+.bar.tick { overflow: visible; }
+.bar u { position: absolute; left: 83.333%; top: -3px; bottom: -3px; width: 2px; background: var(--text-2); border-radius: 1px; }
+.barline { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.barline b { font-weight: 600; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.pair strong { display: block; font-size: 24px; line-height: 1.2; }
+.pair small { font-size: 13px; font-weight: 400; color: var(--text-2); margin-left: 2px; }
+.rows { margin: 14px 0 0; padding-top: 6px; border-top: 1px solid var(--line); }
+.rows > div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; font-size: 14px; }
+.rows > div + div { border-top: 1px solid var(--line); }
+.rows > div > span:first-child { color: var(--text-2); flex: none; max-width: 62%; }
+.rows > div > span:last-child { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.rows.tight { margin: 4px 0 0; padding-top: 0; border-top: 0; }
+.up { color: var(--good); font-weight: 600; }
+.down { color: var(--bad); font-weight: 600; }
+.fc { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--page); border: 1px solid var(--line); }
+.fc strong { display: block; font-size: 26px; line-height: 1.25; }
+.fc p { margin: 6px 0 0; font-size: 12px; color: var(--text-3); line-height: 1.5; }
+.legend { font-size: 12px; color: var(--text-3); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 2px 0 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend u { display: inline-block; width: 2px; height: 12px; background: var(--text-2); border-radius: 1px; }
+.legend i, .legend em { display: inline-block; width: 14px; height: 8px; border-radius: 999px; background: var(--accent); }
+.legend em { background: var(--accent-soft); }
+
+/* 店舗ごと */
+.srow { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 13px 0; }
+.srow:first-of-type { border-top: 0; }
+.srow .sname { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 15px; }
+.srow .sname i { font-style: normal; color: var(--text-3); font-weight: 400; }
+.srow .l1, .day .l1 { display: flex; align-items: baseline; gap: 8px; }
+.srow .l1 b, .day .l1 b { font-size: 17px; }
+.srow .l1 .pct, .day .l1 .pct { margin-left: auto; font-size: 13px; font-weight: 600; }
+.srow .bar, .day .bar { height: 6px; margin: 6px 0 5px; }
+.srow .l2, .day .l2 { font-size: 12.5px; color: var(--text-2); display: flex; flex-wrap: wrap; gap: 2px 12px; }
+
+/* 日別 */
+.day { display: grid; grid-template-columns: 38px 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.day:first-of-type { border-top: 0; }
+.day .d { text-align: center; line-height: 1.15; }
+.day .d b { display: block; font-size: 18px; }
+.day .d span { font-size: 11.5px; color: var(--text-2); }
+.day .d.hol span, .day .d.sun span { color: var(--bad); }
+.day .d.sat span { color: var(--accent); }
+.day .l1 .now { font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); }
+.day.off { align-items: center; padding: 8px 0; color: var(--text-3); font-size: 13px; }
+.day.plan .l1 b { font-size: 15px; font-weight: 600; }
+.more { display: block; width: 100%; margin-top: 8px; padding: 11px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--accent); font-weight: 600; font-size: 14px; }
+details.fold > summary { list-style: none; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-2); display: flex; justify-content: space-between; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::after { content: "開く"; color: var(--accent); }
+details.fold[open] > summary::after { content: "閉じる"; }
+details.fold[open] > summary { margin-bottom: 4px; }
+
+/* 日報 */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--track); }
+.seg button { border: 0; background: none; padding: 9px 4px; border-radius: 9px; font-size: 14px; color: var(--text-2); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 700; box-shadow: 0 1px 3px var(--shadow); }
+.status { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-weight: 600; white-space: nowrap; }
+.status.ok { background: var(--good-bg); color: var(--good); }
+.flag { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--bad-bg); color: var(--bad); }
+.flag.note { background: var(--warn-bg); color: var(--warn); }
+.auto { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
+.auto div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 0; }
+.auto span { display: block; font-size: 11.5px; color: var(--text-2); }
+.auto b { font-size: 17px; }
+.auto small { display: block; font-size: 11.5px; font-weight: 400; color: var(--text-2); }
+.form h3 { font-size: 15px; margin: 22px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
+.form h3 small { font-weight: 400; font-size: 12px; color: var(--text-3); margin-left: 6px; }
+.field { display: grid; gap: 6px; margin-top: 14px; font-size: 14px; font-weight: 600; }
+.field em { font-style: normal; font-size: 11px; color: var(--bad); margin-left: 6px; }
+.field small { font-weight: 400; font-size: 12px; color: var(--text-3); }
+textarea, input[type="number"], input[type="text"] { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--page); font-size: 16px; line-height: 1.6; font-weight: 400; }
+textarea { min-height: 76px; resize: vertical; }
+textarea:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.inline { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 14px; font-weight: 600; }
+.inline input { width: 120px; text-align: right; }
+.step { display: inline-flex; align-items: center; gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex: none; }
+.step button { width: 42px; height: 40px; border: 0; background: var(--page); font-size: 20px; line-height: 1; }
+.step output { min-width: 52px; text-align: center; font-size: 16px; font-weight: 700; }
+.picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.picks button { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--page); font-size: 13.5px; font-weight: 400; }
+.picks button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.calc { margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: var(--page); border: 1px dashed var(--line); font-size: 13.5px; display: flex; justify-content: space-between; gap: 8px; }
+.primary { display: block; width: 100%; margin-top: 18px; padding: 14px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-size: 16px; font-weight: 700; }
+.ghost { display: block; width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: transparent; font-size: 15px; font-weight: 600; }
+.read { margin-top: 12px; display: grid; gap: 14px; }
+.read > div { min-width: 0; }
+.read p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; }
+.read h4 { margin: 0; font-size: 12.5px; color: var(--text-2); font-weight: 600; }
+.read .alert { padding: 10px 12px; border-radius: 10px; background: var(--bad-bg); }
+.read .alert h4 { color: var(--bad); }
+.read .memo { padding: 10px 12px; border-radius: 10px; background: var(--warn-bg); }
+.read .memo h4 { color: var(--warn); }
+details.rep { border-top: 1px solid var(--line); padding: 13px 0; }
+details.rep:first-of-type { border-top: 0; padding-top: 2px; }
+details.rep:last-of-type { padding-bottom: 2px; }
+details.rep summary { list-style: none; cursor: pointer; display: grid; gap: 3px; }
+details.rep summary::-webkit-details-marker { display: none; }
+details.rep .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+details.rep .head b { font-size: 15px; min-width: 0; }
+details.rep .line { font-size: 12.5px; color: var(--text-2); }
+details.rep .flags { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+details.rep .flags i { font-style: normal; font-size: 12px; color: var(--accent); margin-left: auto; }
+details.rep[open] .flags i::before { content: "閉じる"; }
+details.rep:not([open]) .flags i::before { content: "くわしく読む"; }
+.picklist { display: grid; gap: 8px; margin-top: 10px; }
+.picklist button { padding: 13px 14px; text-align: left; border-radius: 12px; border: 1px solid var(--line); background: var(--page); font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+
+/* 口コミ */
+.score { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
+.score .big { font-size: 44px; }
+.stars { color: var(--star); letter-spacing: 1px; white-space: nowrap; }
+.stars s { color: var(--line); text-decoration: none; }
+.dist { display: grid; gap: 4px; font-size: 12px; color: var(--text-2); }
+.dist div { display: grid; grid-template-columns: 22px 1fr 26px; gap: 6px; align-items: center; }
+.dist .bar { height: 6px; margin: 0; }
+.dist .bar i { background: var(--star); }
+.dist span:last-child { text-align: right; }
+.rev { display: grid; gap: 8px; }
+.rev .where { font-size: 13px; font-weight: 700; }
+.rev .meta { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2); }
+.rev .meta .stars { font-size: 15px; }
+.rev p { margin: 0; overflow-wrap: anywhere; }
+.rev .draft { font-size: 12.5px; font-weight: 600; color: var(--text-2); display: grid; gap: 6px; margin-top: 4px; }
+.rev .draft textarea { min-height: 130px; font-size: 15px; }
+.rev .reply { border-left: 3px solid var(--line); padding-left: 10px; font-size: 14px; color: var(--text-2); }
+.rev .reply b { display: block; font-size: 12px; }
+.stat4 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat4 div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.stat4 span { display: block; font-size: 12px; color: var(--text-2); }
+.stat4 b { font-size: 21px; display: block; line-height: 1.3; }
+.stat4 em { font-style: normal; font-size: 12px; }
+.kw > div, .rank > div, .slist > button { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.kw > div:first-child, .rank > div:first-child, .slist > button:first-child { border-top: 0; }
+.slist > button { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; }
+.slist small { display: block; font-size: 12px; color: var(--text-2); }
+.rank b, .slist b { font-size: 20px; white-space: nowrap; }
+.rank em { display: block; font-style: normal; font-size: 12px; }
+.rank small { display: block; font-size: 12px; color: var(--text-2); }
+.none { text-align: center; color: var(--text-2); padding: 6px 0; }
+
+/* 下のタブ */
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.tabs div { max-width: 430px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); }
+.tabs button { position: relative; background: none; border: 0; padding: 9px 0 8px; display: grid; justify-items: center; gap: 1px; font-size: 11.5px; color: var(--text-3); }
+.tabs button[aria-current="page"] { color: var(--accent); font-weight: 700; }
+.tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabs .badge { position: absolute; top: 5px; left: calc(50% + 8px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px; background: var(--badge); color: var(--badge-ink); font-size: 11px; font-weight: 700; line-height: 17px; }
+.toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 7; width: min(398px, calc(100% - 32px)); display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--text); color: var(--page); font-size: 14px; box-shadow: 0 6px 24px var(--shadow); }
+.toast span { flex: 1; }
+.toast button { background: none; border: 0; color: inherit; font-weight: 700; text-decoration: underline; padding: 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="row">
+      <div class="store">HTMC グループ</div>
+      <span class="tag">数字・口コミは見本</span>
+      <span class="date num" id="topDate"></span>
+    </div>
+    <div class="chips" id="chips" aria-label="店舗の切り替え"></div>
+  </header>
+  <main id="view"></main>
+</div>
+<nav class="tabs" aria-label="画面の切り替え"><div>
+  <button data-tab="numbers"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>数字</button>
+  <button data-tab="daily"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg>日報</button>
+  <button data-tab="reviews"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>口コミ<span class="badge" id="badge" hidden></span></button>
+</div></nav>
+<div class="toast" id="toast" hidden><span></span><button hidden>元に戻す</button></div>
+
+<script>
+// ───── 作りもののデータ ─────
+// 店の名前と定休日だけ HTMC のサイト（htmc-group.jp）にあるもの（me-time-coffee の定休日はサイトにないので仮）。予算・売上・客数・日報・口コミ・順位はすべて作りもの。
+// 見本の中の「今日」は 11/18（水）19:42。月の途中にしてあるのは、着地予想が動いて見えるようにするため。
+const Y = 2026, M = 10, TODAY = 18, NOW = "19:42";
+const WD = "日月火水木金土";
+const HOLIDAYS = { 3: "文化の日", 23: "勤労感謝の日" };
+const WEIGHT = [1.0, .85, .9, .95, 1.0, 1.3, 1.4]; // 曜日ごとの予算の重み（日〜土）
+const STORES = [
+  { id: "taku", name: "NIKUSYO taku ohira", short: "taku ohira", budget: 12000000, ticket: 18500, bias: 1.05, yesterday: 1.08, prog: .52, closed: [0], holClosed: true, drink: 31, tomorrow: [9, 24],
+    dist: [148, 31, 9, 3, 2], newRev: 11, ins: [9800, 210, 280, 64], insChg: [12, 18, 6, -4],
+    ranks: [["すすきの 焼肉 高級", 2, 3], ["札幌 和牛 焼肉", 4, 4], ["札幌 接待 焼肉", 3, 5]] },
+  { id: "kabuto", name: "炭火兜ひつじ", short: "兜ひつじ", budget: 11000000, ticket: 12000, bias: 1.03, yesterday: 1.12, prog: .47, closed: [], drink: 27, tomorrow: [11, 31],
+    dist: [201, 64, 18, 6, 4], newRev: 16, ins: [14200, 260, 410, 88], insChg: [9, 14, 7, 2],
+    ranks: [["札幌 ラム 炭火", 1, 1], ["札幌 ジンギスカン 個室", 2, 2], ["すすきの ジンギスカン", 5, 7]] },
+  { id: "nikuzaru", name: "舌とハラミ 肉猿", short: "肉猿", budget: 10000000, ticket: 13500, bias: .93, yesterday: .86, prog: .38, closed: [1], drink: 29, tomorrow: [7, 19],
+    dist: [96, 38, 14, 5, 3], newRev: 7, ins: [8700, 150, 240, 52], insChg: [-3, -6, 1, -8],
+    ranks: [["札幌 タン ハラミ", 2, 3], ["札幌 韓国料理 焼肉", 4, 4], ["すすきの 焼肉", 6, 5]] },
+  { id: "shinshin", name: "薄野 肉海鮮炉端 芯々", short: "芯々", budget: 10000000, ticket: 15500, bias: .98, yesterday: .94, prog: .44, closed: [0], drink: 33, tomorrow: [8, 22],
+    dist: [72, 21, 8, 2, 2], newRev: 6, ins: [7600, 170, 220, 47], insChg: [5, 3, -2, -5],
+    ranks: [["すすきの 炉端", 3, 4], ["札幌 海鮮 肉 コース", 5, 5], ["すすきの 接待 和食", 7, 6]] },
+  { id: "yui", name: "MAKIBI YUI", short: "MAKIBI YUI", budget: 9000000, ticket: 16500, bias: 1.09, yesterday: 1.15, prog: .58, closed: [0], drink: 30, tomorrow: [6, 14],
+    dist: [58, 9, 2, 1, 0], newRev: 8, ins: [5400, 140, 160, 30], insChg: [21, 26, 12, 4],
+    ranks: [["札幌 薪火 料理", 1, 1], ["すすきの 隠れ家 ディナー", 4, 6], ["札幌 記念日 ディナー", 9, 12]] },
+  { id: "zendai", name: "北海道ジンギスカン 前代未聞", short: "前代未聞", budget: 9000000, ticket: 11000, bias: .90, yesterday: .91, prog: .35, closed: [0], drink: 26, tomorrow: [8, 23],
+    dist: [84, 29, 11, 4, 3], newRev: 5, ins: [8100, 120, 250, 41], insChg: [-6, -9, -2, -3],
+    ranks: [["札幌 ラムユッケ", 1, 2], ["札幌 せり ジンギスカン", 2, 2], ["すすきの ジンギスカン", 8, 6]] },
+  // SABO は夜 19時〜25時の店なので、19:42 の時点では売上がまだ少ない
+  { id: "sabo", name: "SABO", short: "SABO", budget: 6000000, ticket: 3200, bias: 1.02, yesterday: 1.06, prog: .14, closed: [0], drink: 36, tomorrow: [5, 11],
+    dist: [118, 27, 6, 2, 1], newRev: 9, ins: [11600, 0, 330, 25], insChg: [15, 0, 9, 3],
+    ranks: [["すすきの パフェ 夜", 1, 2], ["札幌 モンブラン", 3, 3], ["札幌 夜カフェ", 4, 6]] },
+  // me-time-coffee は HTMC のサイトに営業時間・定休日が載っていないので、昼のカフェ・定休日なしとして作った
+  { id: "metime", name: "me-time-coffee mont blanc & waffles", short: "me-time", budget: 4500000, ticket: 1600, bias: .95, yesterday: .92, prog: 1.01, closed: [], dayOnly: true, drink: 44, tomorrow: [2, 6],
+    dist: [64, 22, 7, 2, 1], newRev: 6, ins: [9200, 0, 410, 18], insChg: [4, 0, 6, -1],
+    ranks: [["札幌 ワッフル", 4, 6], ["札幌 モンブラン カフェ", 5, 5], ["すすきの カフェ 昼", 7, 8]] },
+];
+const ALL_INS_CHG = [7, 10, 4, -2];
+const storeOf = (id) => STORES.find((s) => s.id === id);
+const sum = (list, key) => list.reduce((a, x) => a + (x[key] || 0), 0);
+
+// 同じ数字が毎回出るようにした、数字の作り手
+function rng(seed) { return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+STORES.forEach((st, i) => {
+  const rand = rng(101 + i * 17);
+  const weight = (d) => { const wd = new Date(Y, M, d).getDay(); return st.closed.includes(wd) || (st.holClosed && HOLIDAYS[d]) ? 0 : WEIGHT[wd] * (HOLIDAYS[d] ? 1.15 : 1); };
+  let total = 0; for (let d = 1; d <= 30; d++) total += weight(d);
+  let left = st.budget, last = null;
+  st.days = [];
+  for (let d = 1; d <= 30; d++) {
+    const w = weight(d), day = { d, wd: new Date(Y, M, d).getDay(), budget: w ? Math.round(st.budget * w / total / 1000) * 1000 : 0, sales: null, guests: null, groups: null };
+    day.open = day.budget ? 1 : 0; left -= day.budget; if (day.budget) last = day;
+    if (day.budget && d <= TODAY) {
+      const f = d === TODAY ? st.prog : d === TODAY - 1 ? st.yesterday : st.bias * (0.84 + rand() * 0.32);
+      const ticket = Math.round(st.ticket * (0.92 + rand() * 0.16) / 100) * 100;
+      day.guests = Math.max(1, Math.round(day.budget * f / ticket));
+      day.sales = day.guests * ticket;
+      day.groups = Math.max(1, Math.round(day.guests / 2.6));
+    }
+    st.days.push(day);
+  }
+  last.budget += left; // 端数は月の最後の営業日に寄せて、合計を月の予算にそろえる
+});
+
+let sel = "all"; // 見ている範囲。"all"＝全店、ほかは店舗の ID
+function daysOf(id) {
+  if (id !== "all") return storeOf(id).days;
+  return Array.from({ length: 30 }, (_, k) => {
+    const list = STORES.map((s) => s.days[k]), has = list.some((x) => x.sales != null);
+    return { d: k + 1, wd: list[0].wd, budget: sum(list, "budget"), sales: has ? sum(list, "sales") : null, guests: has ? sum(list, "guests") : null, groups: has ? sum(list, "groups") : null, open: sum(list, "open") };
+  });
+}
+// 月末の着地予想：昨日までの売上 ＋ 残りの日（今日をふくむ）の予算 × 昨日までの調子（売上 ÷ 予算）
+function storeStats(st) {
+  const past = st.days.filter((x) => x.d < TODAY), future = st.days.filter((x) => x.d > TODAY), t = st.days[TODAY - 1];
+  const budgetToY = sum(past, "budget"), salesToY = sum(past, "sales"), rate = budgetToY ? salesToY / budgetToY : 1;
+  return { budget: st.budget, sales: salesToY + (t.sales || 0), guests: sum(st.days, "guests"), budgetToY, salesToY, forecast: salesToY + Math.max(t.sales || 0, t.budget * rate) + sum(future, "budget") * rate };
+}
+function statsOf(id) {
+  const parts = (id === "all" ? STORES : [storeOf(id)]).map(storeStats), s = {};
+  for (const k of ["budget", "sales", "guests", "budgetToY", "salesToY", "forecast"]) s[k] = sum(parts, k);
+  s.forecast = Math.round(s.forecast / 10000) * 10000;
+  s.rate = s.budgetToY ? s.salesToY / s.budgetToY : 1;
+  s.daysLeft = daysOf(id).filter((x) => x.d > TODAY && x.budget).length;
+  return s;
+}
+
+const yen = (n) => "¥" + Math.round(n).toLocaleString("ja-JP");
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+// 着地予想の割合：予算に届かないときは切り捨てる（99.6% を「100%」と出して「少ない」と並ぶのをふせぐ）
+const fpct = (a, b) => !b ? 0 : a < b ? Math.min(Math.floor(a / b * 100), 99) : Math.round(a / b * 100);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const dateLabel = (d) => `${M + 1}/${d}（${WD[new Date(Y, M, d).getDay()]}）`;
+const $ = (q, el = document) => el.querySelector(q);
+const scopeName = () => sel === "all" ? `全店<small>${STORES.length}店舗の合計</small>` : esc(storeOf(sel).name);
+// 棒：濃い色＝今の売上、うすい色＝着地予想、たての線＝予算（棒の右はしは予算の120%）
+const w120 = (v, budget) => budget ? Math.min(v / budget, 1.2) / 1.2 * 100 : 0;
+const barFc = (sales, fc, budget) => `<span class="bar tick" role="img" aria-label="売上は予算の${pct(sales, budget)}%、着地予想は${pct(fc, budget)}%"><em style="width:${w120(fc, budget)}%"></em><i style="width:${w120(sales, budget)}%"></i><u></u></span>`;
+
+// ───── 数字 ─────
+let showAllDays = false;
+function dayRow(x) {
+  const cls = HOLIDAYS[x.d] ? "hol" : x.wd === 0 ? "sun" : x.wd === 6 ? "sat" : "";
+  const head = `<div class="d ${cls}"><b class="num">${x.d}</b><span>${WD[x.wd]}${HOLIDAYS[x.d] ? "・祝" : ""}</span></div>`;
+  const open = sel === "all" && x.open < STORES.length ? `<span>営業 ${x.open}店</span>` : "";
+  if (!x.budget) return `<div class="day off">${head}<div>定休日</div></div>`;
+  if (x.sales == null) return `<div class="day plan">${head}<div><div class="l1"><b class="num">${yen(x.budget)}</b><span class="small muted">予算</span></div>${open ? `<div class="l2">${open}</div>` : ""}</div></div>`;
+  const p = pct(x.sales, x.budget), isToday = x.d === TODAY, ended = isToday && sel !== "all" && storeOf(sel).dayOnly;
+  return `<div class="day">${head}<div>
+    <div class="l1"><b class="num">${yen(x.sales)}</b>${isToday ? `<span class="now">${ended ? "営業終了" : "営業中"}</span>` : ""}<span class="pct num ${p >= 100 ? "up" : isToday ? "muted" : "down"}">予算の ${p}%</span></div>
+    <span class="bar tick ${p >= 100 ? "done" : ""}"><i style="width:${w120(x.sales, x.budget)}%"></i><u></u></span>
+    <div class="l2 num"><span>予算 ${yen(x.budget)}</span><span>客数 ${x.guests}人</span><span>客単価 ${yen(x.sales / x.guests)}</span>${open}</div>
+  </div></div>`;
+}
+function viewNumbers() {
+  const days = daysOf(sel), t = days[TODAY - 1], m = statsOf(sel), all = sel === "all";
+  const tp = pct(t.sales, t.budget), mp = pct(m.sales, m.budget), fp = fpct(m.forecast, m.budget);
+  const diff = m.salesToY - m.budgetToY, fdiff = m.forecast - m.budget;
+  const past = days.filter((x) => x.d <= TODAY).reverse(), shown = showAllDays ? past : past.slice(0, 7);
+  const future = days.filter((x) => x.d > TODAY);
+  return `
+  <h1 class="scope">${scopeName()}</h1>
+  <section class="card">
+    <h2>今日の売上<span class="num">${NOW} 時点</span></h2>
+    ${t.budget ? `
+    <div class="big num">${yen(t.sales)}</div>
+    <span class="bar ${tp >= 100 ? "done" : ""}" role="img" aria-label="今日の予算の${tp}%"><i style="width:${Math.min(tp, 100)}%"></i></span>
+    <div class="barline num"><span class="muted">今日の予算 ${yen(t.budget)}</span><b>${tp >= 100 ? `達成（${tp}%）` : `あと ${yen(t.budget - t.sales)}`}</b></div>
+    <div class="pair">
+      <div><span class="label">客数</span><strong class="num">${t.guests}<small>人</small></strong></div>
+      <div><span class="label">客単価</span><strong class="num">${yen(t.sales / t.guests)}</strong></div>
+    </div>` : `<p class="none">今日は定休日です</p>`}
+  </section>
+
+  <section class="card">
+    <h2>今月の売上<span class="num">${M + 1}/1 〜 今日</span></h2>
+    <div class="big num">${yen(m.sales)}</div>
+    ${barFc(m.sales, m.forecast, m.budget)}
+    <div class="barline num"><span class="muted">月の予算 ${yen(m.budget)}</span><b>いま ${mp}%</b></div>
+    <div class="fc">
+      <div class="barline"><span class="label">月末の着地予想</span><b class="num ${fdiff >= 0 ? "up" : "down"}">予算の ${fp}%</b></div>
+      <strong class="num">${yen(m.forecast)}</strong>
+      <span class="num ${fdiff >= 0 ? "up" : "down"}">月の予算より ${yen(Math.abs(fdiff))} ${fdiff >= 0 ? "多い" : "少ない"}</span>
+      <p>昨日までの調子（予算の ${fpct(m.salesToY, m.budgetToY)}%）が月末まで続くとした見込みです。</p>
+    </div>
+    <div class="legend" style="margin-top:10px"><span><i></i>今の売上</span><span><em></em>着地予想</span><span><u></u>月の予算</span></div>
+    <div class="rows num">
+      <div><span>昨日までの予算とくらべて</span><span class="${diff >= 0 ? "up" : "down"}">${yen(Math.abs(diff))} ${diff >= 0 ? "多い" : "少ない"}</span></div>
+      <div><span>今月の客数 ／ 客単価</span><span>${m.guests.toLocaleString("ja-JP")}人 ／ ${yen(m.sales / m.guests)}</span></div>
+      <div><span>残りの営業日（今日をのぞく）</span><span>${m.daysLeft}日</span></div>
+    </div>
+  </section>
+
+  ${all ? `<section class="card">
+    <h2>店舗ごとの今月<span>押すと、その店舗の数字</span></h2>
+    ${STORES.map((st) => { const s = statsOf(st.id), f = fpct(s.forecast, s.budget), td = st.days[TODAY - 1]; return `<button class="srow" data-act="pick" data-id="${st.id}">
+      <span class="sname">${esc(st.name)}<i>›</i></span>
+      <span class="l1"><b class="num">${yen(s.sales)}</b><span class="pct num ${f >= 100 ? "up" : "down"}">着地予想 ${f}%</span></span>
+      ${barFc(s.sales, s.forecast, s.budget)}
+      <span class="l2 num"><span>予算 ${yen(s.budget)}</span><span>着地予想 ${yen(s.forecast)}</span><span>今日 ${td.budget ? yen(td.sales) : "定休日"}</span></span>
+    </button>`; }).join("")}
+  </section>` : ""}
+
+  <section class="card">
+    <h2>日別の売上と予算<span>新しい日が上</span></h2>
+    <div class="legend"><span><u></u>たての線が、その日の予算</span></div>
+    ${shown.map(dayRow).join("")}
+    ${past.length > 7 ? `<button class="more" data-act="toggleDays">${showAllDays ? "最近の7日だけにする" : `${M + 1}月をすべて見る（あと${past.length - 7}日）`}</button>` : ""}
+  </section>
+
+  <section class="card"><details class="fold">
+    <summary>これからの日別予算（${future.filter((x) => x.budget).length}日）</summary>
+    ${future.map(dayRow).join("")}
+  </details></section>
+  <p class="small muted" style="margin:0 2px">売上は税込。客単価は 売上 ÷ 客数。日別の予算は、月の予算を曜日ごとの重みで分けたもの。</p>`;
+}
+
+// ───── 日報 ─────
+const SOURCES = ["Google マップ", "Instagram", "紹介", "予約サイト", "ホテルの案内", "通りがかり"];
+const PURPOSES = ["接待", "記念日", "友人・家族", "観光", "常連"];
+// 昨日（11/17 火）に出た日報。前代未聞だけ、まだ出ていない
+const REPORTS = {
+  taku: { by: "店長", at: "0:38", newGroups: 4, cancel: 0, noshow: 0, inbound: 2, sources: ["紹介", "Google マップ"], purposes: ["接待", "記念日"],
+    budgetNote: "半個室の接待が2組入り、ワインが出て予算を超えた。", good: "ヒレのコースに、シャトーブリアンの追加が3組。出汁の椀物を「これを食べに来た」と言っていただいた。",
+    issue: "2回転目のご案内が10分おくれた。1回転目の最後の食事を出す時間を早める。", claim: "", loss: 4200, soldout: "なし", hours: 62,
+    care: "19時の4名さま：甲殻類アレルギーが1名。\n20時半の2名さま：結婚記念日。デザートにプレート。", prep: "ヒレ 3kg を追加で発注ずみ。出汁は朝に仕込む。", toExec: "半個室のエアコンの効きが弱い。業者の点検をお願いしたい。" },
+  kabuto: { by: "店長", at: "0:52", newGroups: 9, cancel: 1, noshow: 0, inbound: 5, sources: ["Google マップ", "ホテルの案内", "Instagram"], purposes: ["観光", "友人・家族"],
+    budgetNote: "海外からの団体8名が入り、予算を超えた。", good: "厚切りラムの追加が多かった。英語のメニューを指さしで注文してもらえて、説明の時間が減った。",
+    issue: "個室の換気が弱く、「煙が気になる」という声が1件。", claim: "", loss: 2800, soldout: "ラムチョップ（21時ごろ）", hours: 58,
+    care: "18時の6名さま：ベジタリアンが1名（野菜の盛り合わせで対応）。", prep: "ラムチョップを多めに解凍する。", toExec: "個室の換気扇を見てほしい。口コミにも煙のことを書かれている。" },
+  nikuzaru: { by: "副店長", at: "1:05", newGroups: 3, cancel: 2, noshow: 1, inbound: 1, sources: ["Instagram", "予約サイト"], purposes: ["友人・家族", "常連"],
+    budgetNote: "当日キャンセル2組と無断キャンセル1組（4名）で、予算に届かなかった。", good: "常連のお客さまが、新しいお客さまを連れてきてくれた。タンの盛り合わせは写真を撮る方が多い。",
+    issue: "無断キャンセルの4名席を、21時まで空けたままにしてしまった。30分たったら次のお客さまを入れる決まりにしたい。", claim: "", loss: 9600, soldout: "なし", hours: 48,
+    care: "とくになし。", prep: "キムチを仕込む。ハラミは水曜の朝に入る。", toExec: "無断キャンセルが今月3件目。予約のときにカードを登録してもらうしくみを相談したい。" },
+  shinshin: { by: "店長", at: "0:41", newGroups: 5, cancel: 1, noshow: 0, inbound: 1, sources: ["紹介", "予約サイト"], purposes: ["接待", "友人・家族"],
+    budgetNote: "予約は埋まっていたが、飲み物が伸びず、予算に少し届かなかった。", good: "季節のコースの、蟹の炉端焼きが好評。",
+    issue: "19時の予約が重なり、最初の飲み物までお待たせした卓があった。", claim: "19時予約の2名さまを、入口で15分お待たせした。説明が足りず、お帰りのときにご指摘を受けた。その場でおわびし、デザートをお出しした。次からは予約の間を15分あける。", loss: 6100, soldout: "ほっけ", hours: 55,
+    care: "20時の4名さま：接待。上座の確認ずみ。", prep: "蟹を追加で発注。", toExec: "" },
+  yui: { by: "料理長", at: "0:20", newGroups: 6, cancel: 0, noshow: 0, inbound: 2, sources: ["Instagram", "Google マップ"], purposes: ["記念日", "友人・家族"],
+    budgetNote: "カウンターが2回転して満席。予算を超えた。", good: "薪火の調理を動画に撮る方が多く、その場で Instagram に載せてくれた方が3組。",
+    issue: "薪の残りが少ない。木曜までに届かないと、週末の分が足りない。", claim: "", loss: 1500, soldout: "なし", hours: 40,
+    care: "19時の2名さま：誕生日。デザートにろうそく。", prep: "薪を発注した（木曜の午前に着く予定）。", toExec: "週末の予約が2週間先まで埋まってきた。手伝いを1人増やせないか相談したい。" },
+  sabo: { by: "店長", at: "1:34", newGroups: 14, cancel: 0, noshow: 0, inbound: 4, sources: ["Instagram", "Google マップ"], purposes: ["友人・家族", "観光"],
+    budgetNote: "22時すぎに飲食店帰りのお客さまが続き、予算を超えた。", good: "季節のパルフェ（洋梨）が、出した数の半分をこえた。写真を撮ってその場で Instagram に載せる方が多い。",
+    issue: "23時台にカウンターが埋まり、入口で待つ方が3組。待ち時間の目安を伝えられなかった。", claim: "", loss: 3400, soldout: "和栗のモンブラン（23時ごろ）", hours: 30,
+    care: "とくになし。", prep: "和栗のペーストを多めに仕込む。クロワッサンの生地を夕方に。", toExec: "" },
+  metime: { by: "店長", at: "18:12", newGroups: 21, cancel: 0, noshow: 0, inbound: 6, sources: ["通りがかり", "Instagram", "Google マップ"], purposes: ["友人・家族", "観光"],
+    budgetNote: "午後に雨が降り、14時からの客足が落ちて予算に届かなかった。", good: "ワッフルのモンブランのせが、昼すぎの時間に続けて出た。テイクアウトのコーヒーも12杯。",
+    issue: "レジ横のワッフルの見本が古くなっていた。朝に入れかえる。", claim: "", loss: 1800, soldout: "なし", hours: 26,
+    care: "とくになし。", prep: "ワッフルの生地を2回分。牛乳を発注ずみ。", toExec: "エスプレッソマシンの蒸気の出が弱い。点検をお願いしたい。" },
+};
+const blank = (v) => !v || /^(とくに)?なし。?$/.test(String(v).trim());
+const numbersLine = (x) => `売上 ${yen(x.sales)}（予算の ${pct(x.sales, x.budget)}%）・客数 ${x.guests}人・客単価 ${yen(x.sales / x.guests)}`;
+function reportBody(r, x, st) {
+  const row = (k, v) => `<div><span>${k}</span><span>${v}</span></div>`;
+  const text = (label, v) => !String(v || "").trim() ? "" : `<div><h4>${label}</h4><p>${esc(v)}</p></div>`;
+  const hours = Number(r.hours) || 0;
+  return `<div class="read">
+    <div><h4>お客さま</h4><div class="rows tight num">
+      ${row("組数（新規 ／ リピート）", `${x.groups}組（${r.newGroups} ／ ${Math.max(x.groups - r.newGroups, 0)}）`)}
+      ${row("当日 ／ 無断キャンセル", `${r.cancel}組 ／ ${r.noshow}組`)}
+      ${row("海外からのお客さま", `${r.inbound}組`)}
+      ${row("来店のきっかけ", esc(r.sources.join("・")) || "—")}
+      ${row("利用の目的", esc(r.purposes.join("・")) || "—")}
+    </div></div>
+    ${text("予算に対してひとこと", r.budgetNote)}
+    ${text("よかったこと・お客さまの声", r.good)}
+    ${text("課題・ミス", r.issue)}
+    ${r.claim ? `<div class="alert"><h4>クレーム（内容と、その場でした対応）</h4><p>${esc(r.claim)}</p></div>` : ""}
+    <div><h4>仕入れ・人</h4><div class="rows tight num">
+      ${row("ロス・廃棄", yen(Number(r.loss) || 0))}
+      ${row("品切れしたメニュー", esc(r.soldout) || "なし")}
+      ${row("働いた時間の合計", hours ? `${hours}時間` : "—")}
+      ${row("人時売上（売上 ÷ 働いた時間）", hours ? yen(x.sales / hours) : "—")}
+    </div></div>
+    <div><h4>明日への引き継ぎ</h4><div class="rows tight num">${row("明日の予約", `${st.tomorrow[0]}組・${st.tomorrow[1]}人`)}</div></div>
+    ${text("気をつけるお客さま（アレルギー・記念日 など）", r.care)}
+    ${text("仕込み・発注", r.prep)}
+    ${blank(r.toExec) ? "" : `<div class="memo"><h4>経営への連絡</h4><p>${esc(r.toExec)}</p></div>`}
+  </div>`;
+}
+const drafts = (() => { try { return JSON.parse(localStorage.getItem("lite-mock-daily-v2") || "{}"); } catch { return {}; } })();
+const saveDrafts = () => { try { localStorage.setItem("lite-mock-daily-v2", JSON.stringify(drafts)); } catch {} };
+const draftOf = (id) => (drafts[id] ||= { a: { newGroups: 0, cancel: 0, noshow: 0, inbound: 0, sources: [], purposes: [], claimOn: false }, submittedAt: null, editing: false });
+let dailyMode = "read";
+function viewDailyRead() {
+  const y = TODAY - 1, list = sel === "all" ? STORES : [storeOf(sel)];
+  const done = STORES.filter((s) => REPORTS[s.id]), claims = done.filter((s) => REPORTS[s.id].claim), notes = done.filter((s) => !blank(REPORTS[s.id].toExec));
+  const cancels = done.reduce((a, s) => a + REPORTS[s.id].cancel + REPORTS[s.id].noshow, 0);
+  const names = (arr) => arr.map((s) => esc(s.short)).join("・");
+  return `
+  ${sel === "all" ? `<section class="card">
+    <h2>昨日 ${dateLabel(y)} のまとめ</h2>
+    <div class="rows tight num">
+      <div><span>日報の提出</span><span>${done.length} ／ ${STORES.length}店${done.length < STORES.length ? `<br><span class="small muted">まだ：${names(STORES.filter((s) => !REPORTS[s.id]))}</span>` : ""}</span></div>
+      <div><span>クレーム</span><span class="${claims.length ? "down" : ""}">${claims.length}件${claims.length ? `（${names(claims)}）` : ""}</span></div>
+      <div><span>当日・無断キャンセル</span><span>合わせて ${cancels}組</span></div>
+      <div><span>経営への連絡</span><span>${notes.length}件</span></div>
+    </div>
+  </section>` : ""}
+  <section class="card">
+    <h2>${sel === "all" ? "店舗ごとの日報" : `昨日 ${dateLabel(y)} の日報`}</h2>
+    ${list.map((st) => { const r = REPORTS[st.id], x = st.days[y - 1]; return !x.budget ? `<details class="rep"><summary><span class="head"><b>${esc(st.name)}</b><span class="tag">定休日</span></span></summary></details>` : `<details class="rep" ${sel !== "all" && r ? "open" : ""}>
+      <summary>
+        <span class="head"><b>${esc(st.name)}</b><span class="status ${r ? "ok" : ""}">${r ? `提出 ${r.at}` : "まだ出ていません"}</span></span>
+        <span class="line num">${numbersLine(x)}</span>
+        ${r ? `<span class="flags">${r.claim ? '<span class="flag">クレームあり</span>' : ""}${r.noshow ? `<span class="flag note">無断キャンセル ${r.noshow}組</span>` : ""}${blank(r.toExec) ? "" : '<span class="flag note">経営への連絡あり</span>'}<i></i></span>` : ""}
+      </summary>
+      ${r ? reportBody(r, x, st) + `<div class="small muted" style="margin-top:10px">書いた人：${r.by}</div>` : `<p class="small muted" style="margin:8px 0 0">数字はレジから入っています。日報が出ると、ここで読めます。</p>`}
+    </details>`; }).join("")}
+  </section>`;
+}
+function viewDailyWrite() {
+  if (sel === "all") return `<section class="card">
+    <h2>どの店舗の日報を書きますか？</h2>
+    <div class="picklist">${STORES.map((st) => `<button data-act="pick" data-id="${st.id}">${esc(st.name)}<span class="muted">›</span></button>`).join("")}</div>
+  </section>`;
+  const st = storeOf(sel), x = st.days[TODAY - 1], m = statsOf(sel), dr = draftOf(sel), a = dr.a;
+  if (!x.budget) return `<section class="card none">今日は定休日です</section>`;
+  const done = dr.submittedAt && !dr.editing;
+  const step = (key, label, unit) => `<div class="inline"><span>${label}</span><span class="step"><button data-step="-1" data-key="${key}" aria-label="${label}を1へらす">−</button><output>${a[key] || 0}${unit}</output><button data-step="1" data-key="${key}" aria-label="${label}を1ふやす">＋</button></span></div>`;
+  const picks = (key, options) => `<div class="picks">${options.map((o) => `<button data-pick="${key}" data-val="${o}" aria-pressed="${a[key].includes(o)}">${o}</button>`).join("")}</div>`;
+  const area = (key, label, hint, must) => `<label class="field"><span>${label}${must ? "<em>かならず</em>" : ""}</span><textarea id="f-${key}" data-field="${key}" placeholder="${hint}">${esc(a[key])}</textarea></label>`;
+  const perHour = Number(a.hours) > 0 ? yen(x.sales / Number(a.hours)) : "—";
+  return `
+  <section class="card form">
+    <h2>今日の日報　${dateLabel(TODAY)}<b class="status ${dr.submittedAt ? "ok" : ""}">${dr.submittedAt ? `提出済み ${dr.submittedAt}` : "まだ提出していません"}</b></h2>
+    <div class="auto num">
+      <div><span>売上</span><b>${yen(x.sales)}</b> <small>予算の ${pct(x.sales, x.budget)}%</small></div>
+      <div><span>客数 ／ 組数</span><b>${x.guests}人</b> <small>${x.groups}組</small></div>
+      <div><span>客単価</span><b>${yen(x.sales / x.guests)}</b></div>
+      <div><span>飲み物の割合</span><b>${st.drink}%</b></div>
+      <div><span>月の累計</span><b>${yen(m.sales)}</b> <small>${pct(m.sales, m.budget)}%</small></div>
+      <div><span>明日の予約</span><b>${st.tomorrow[0]}組</b> <small>${st.tomorrow[1]}人</small></div>
+    </div>
+    <p class="small muted" style="margin:6px 0 0">ここまではレジと予約から自動で入ります。提出するときに、その時点の数字に入れ直します。</p>
+    ${done ? reportBody({ ...a, claim: a.claimOn ? a.claim || "（内容は書いていません）" : "" }, x, st) + `<button class="ghost" data-act="editDaily">直す</button>` : `
+    <h3>お客さま<small>数えて押すだけ</small></h3>
+    ${step("newGroups", "新規の組数", "組")}
+    <p class="small muted" style="margin:4px 0 0;text-align:right">リピートは ${Math.max(x.groups - (a.newGroups || 0), 0)}組（組数から自動）</p>
+    ${step("cancel", "当日キャンセル", "組")}
+    ${step("noshow", "無断キャンセル", "組")}
+    ${step("inbound", "海外からのお客さま", "組")}
+    <div class="field"><span>来店のきっかけ <small>多かったもの・いくつでも</small></span>${picks("sources", SOURCES)}</div>
+    <div class="field"><span>利用の目的 <small>多かったもの・いくつでも</small></span>${picks("purposes", PURPOSES)}</div>
+
+    <h3>営業の振り返り</h3>
+    ${area("budgetNote", "予算に対してひとこと", "例：接待が2組入り、ワインが出て予算を超えた", true)}
+    ${area("good", "よかったこと・お客さまの声", "例：椀物を「これを食べに来た」と言っていただいた")}
+    ${area("issue", "課題・ミス", "例：2回転目のご案内が10分おくれた。次は…")}
+    <div class="field"><span>クレーム</span><div class="picks"><button data-claim="0" aria-pressed="${!a.claimOn}">なかった</button><button data-claim="1" aria-pressed="${!!a.claimOn}">あった</button></div></div>
+    ${a.claimOn ? area("claim", "クレームの内容と、その場でした対応", "いつ・何があって・どう対応したか。経営にすぐ届きます", true) : ""}
+
+    <h3>仕入れ・人</h3>
+    <label class="inline" for="f-loss"><span>ロス・廃棄（円）</span><input id="f-loss" type="number" inputmode="numeric" min="0" step="100" data-field="loss" value="${esc(a.loss)}" placeholder="0"></label>
+    <label class="field"><span>品切れしたメニュー</span><input id="f-soldout" type="text" data-field="soldout" value="${esc(a.soldout)}" placeholder="なければ空のままで大丈夫です"></label>
+    <label class="inline" for="f-hours"><span>働いた時間の合計（時間）</span><input id="f-hours" type="number" inputmode="decimal" min="0" step="0.5" data-field="hours" value="${esc(a.hours)}" placeholder="例：55"></label>
+    <div class="calc num"><span class="muted">人時売上（売上 ÷ 働いた時間）</span><b id="perHour">${perHour}</b></div>
+
+    <h3>明日への引き継ぎ</h3>
+    ${area("care", "気をつけるお客さま（アレルギー・記念日 など）", "例：19時の4名さま、甲殻類アレルギーが1名")}
+    ${area("prep", "仕込み・発注", "例：ヒレ 3kg を追加で発注ずみ")}
+    ${area("toExec", "経営への連絡（設備・備品・人のこと）", "例：半個室のエアコンの効きが弱い。点検をお願いしたい")}
+    <button class="primary" data-act="submitDaily">${dr.submittedAt ? "直した内容で提出しなおす" : "日報を提出する"}</button>
+    <p class="small muted" style="margin:8px 0 0;text-align:center">書きかけは自動で残ります</p>`}
+  </section>`;
+}
+function viewDaily() {
+  return `
+  <h1 class="scope">${scopeName()}</h1>
+  <div class="seg"><button data-mode="read" aria-pressed="${dailyMode === "read"}">みんなの日報を読む</button><button data-mode="write" aria-pressed="${dailyMode === "write"}">今日の日報を書く</button></div>
+  ${dailyMode === "read" ? viewDailyRead() : viewDailyWrite()}`;
+}
+
+// ───── 口コミ（Google） ─────
+const REVIEWS = [
+  { id: 1, store: "taku", stars: 5, d: 17, text: "接待で利用しました。ヒレの焼き加減が見事で、出汁を使った一品も印象に残りました。半個室で落ち着いて話ができ、先方にも喜んでいただけました。",
+    draft: "このたびは大切なお席に当店をお選びいただき、誠にありがとうございます。ヒレと出汁の一品をお楽しみいただけたとのこと、料理長をはじめ一同たいへん励みになります。お相手の方にもお喜びいただけて何よりです。またのお越しを心よりお待ちしております。" },
+  { id: 2, store: "shinshin", stars: 2, d: 16, text: "コースの内容はよかったのですが、予約した時間に入れず、入口で15分ほど待ちました。その説明もなく、飲み物が出てくるのも遅かったです。",
+    draft: "このたびはご来店いただき、ありがとうございました。ご予約のお時間どおりにお越しいただいたにもかかわらず、ご案内でお待たせし、その説明もできておらず、申し訳ございません。ご予約の間を広くとり、ご着席後すぐにお飲み物をうかがうよう、店内の段取りを見直しました。次の機会には気持ちよくお過ごしいただけるよう努めてまいります。" },
+  { id: 3, store: "kabuto", stars: 4, d: 17, text: "ラムの厚切りがやわらかくて驚きました。個室は少し煙が気になったので星4つですが、また来ます。",
+    draft: "ご来店いただき、ありがとうございます。厚切りのラムをお楽しみいただけて、うれしく思います。個室の煙についてはご不便をおかけしました。換気の点検を進めております。またのお越しをお待ちしております。" },
+  { id: 4, store: "zendai", stars: 5, d: 15, text: "Best lamb we had in Sapporo. The lamb with Japanese parsley was a nice surprise, and the staff were friendly.",
+    draft: "Thank you very much for visiting us during your stay in Sapporo. We are delighted that you enjoyed our lamb with Japanese parsley. Our staff will be happy to hear your kind words. We look forward to welcoming you again." },
+  { id: 8, store: "sabo", stars: 5, d: 17, text: "焼肉のあとに寄りました。夜おそくでも本格的なモンブランが食べられて、2軒目にぴったりです。クロワッサンはおみやげにしました。",
+    draft: "ご来店いただき、ありがとうございます。お食事のあとのひとときにお選びいただけて、うれしく思います。クロワッサンもお楽しみいただけましたら幸いです。季節ごとにパルフェも替えておりますので、またお立ち寄りください。" },
+  { id: 9, store: "metime", stars: 4, d: 16, text: "ワッフルにモンブランがのったものを食べました。おいしかったです。席が少ないので、混んでいるときは少し待ちました。", reply: "ご来店いただき、ありがとうございます。モンブランのワッフルをお楽しみいただけて、うれしく思います。お待たせしてしまい、申し訳ございません。テイクアウトもご用意しておりますので、またお立ち寄りください。", auto: true },
+  { id: 5, store: "yui", stars: 5, d: 14, text: "カウンターで薪火の調理を見ながらの食事は、特別な時間でした。記念日のプレートも用意していただき、ありがとうございました。", reply: "大切な記念日にお越しいただき、ありがとうございます。薪火の調理をお楽しみいただけて、うれしく思います。またのお越しをお待ちしております。", auto: true },
+  { id: 6, store: "nikuzaru", stars: 3, d: 13, text: "お肉はおいしいが、となりの席との間が少しせまく感じました。", reply: "ご来店いただき、ありがとうございます。お席の間についてご不便をおかけしました。ご予約のときにお申しつけいただければ、ゆったりしたお席をご用意いたします。またのお越しをお待ちしております。", auto: false },
+  { id: 7, store: "kabuto", stars: 5, d: 12, text: "", reply: "高い評価をいただき、ありがとうございます。またのお越しをお待ちしております。", auto: true },
+];
+const INS_LABELS = ["見られた回数", "予約のボタン", "道順を調べた", "電話をかけた"];
+const stars = (n) => `<span class="stars" role="img" aria-label="星${n}つ">${"★".repeat(n)}<s>${"★".repeat(5 - n)}</s></span>`;
+const change = (v) => v === 0 ? '<em class="muted">先月と同じ</em>' : `<em class="${v > 0 ? "up" : "down"}">先月より ${v > 0 ? "+" : "−"}${Math.abs(v)}%</em>`;
+const rating = (dist) => { const n = dist.reduce((a, b) => a + b, 0); return { n, avg: dist.reduce((a, c, i) => a + c * (5 - i), 0) / n }; };
+const inScope = (r) => sel === "all" || r.store === sel;
+const pendingAll = () => REVIEWS.filter((r) => !r.reply);
+const moved = (now, prev) => now < prev ? `<em class="up">先月の ${prev}位から上がった</em>` : now > prev ? `<em class="down">先月の ${prev}位から下がった</em>` : `<em class="muted">先月と同じ</em>`;
+function viewReviews() {
+  const all = sel === "all", list = all ? STORES : [storeOf(sel)];
+  const wait = pendingAll().filter(inScope), replied = REVIEWS.filter((r) => r.reply && inScope(r));
+  const dist = [0, 1, 2, 3, 4].map((i) => sum(list.map((s) => ({ v: s.dist[i] })), "v")), rt = rating(dist);
+  const ins = [0, 1, 2, 3].map((i) => sum(list.map((s) => ({ v: s.ins[i] })), "v")), chg = all ? ALL_INS_CHG : list[0].insChg;
+  const where = (r) => all ? `<div class="where">${esc(storeOf(r.store).name)}</div>` : "";
+  return `
+  <h1 class="scope">${scopeName()}</h1>
+  <h3 class="sec">返信を待っている口コミ（${wait.length}件）</h3>
+  ${wait.length ? wait.map((r) => `<section class="card rev">
+    ${where(r)}
+    <div class="meta">${stars(r.stars)}<span class="num">${dateLabel(r.d)}</span></div>
+    <p>${esc(r.text)}</p>
+    <label class="draft">AI が書いた返信の案（そのまま直せます）<textarea id="draft-${r.id}" data-draft="${r.id}">${esc(r.draft)}</textarea></label>
+    <button class="primary" style="margin-top:4px" data-act="reply" data-id="${r.id}">この内容で返信する</button>
+  </section>`).join("") : `<section class="card none">返信を待っている口コミはありません</section>`}
+
+  <h3 class="sec">Google の評価</h3>
+  <section class="card">
+    <div class="score">
+      <div><div class="big num">${rt.avg.toFixed(1)}</div>${stars(Math.round(rt.avg))}<div class="small muted num">${rt.n.toLocaleString("ja-JP")}件</div></div>
+      <div class="dist num">${dist.map((n, i) => `<div><span>星${5 - i}</span><span class="bar"><i style="width:${n / dist[0] * 100}%"></i></span><span>${n}</span></div>`).join("")}</div>
+    </div>
+    <div class="rows num">
+      <div><span>今月ふえた口コミ</span><span>${sum(list, "newRev")}件</span></div>
+      <div><span>返信した割合</span><span>${pct(rt.n - wait.length, rt.n)}%</span></div>
+    </div>
+  </section>
+
+  ${all ? `<h3 class="sec">店舗ごとの評価</h3>
+  <section class="card slist num">
+    ${STORES.map((st) => { const r = rating(st.dist), w = pendingAll().filter((x) => x.store === st.id).length; return `<button data-act="pick" data-id="${st.id}"><span>${esc(st.name)}<small>${r.n}件・今月 +${st.newRev}件${w ? `・<span class="down">返信待ち ${w}件</span>` : ""}</small></span><b><span class="stars" aria-hidden="true">★</span>${r.avg.toFixed(1)}</b></button>`; }).join("")}
+  </section>` : ""}
+
+  <h3 class="sec">Google での見られ方（${M + 1}/1 〜 昨日）</h3>
+  <section class="card">
+    <div class="stat4 num">${ins.map((v, i) => `<div><span>${INS_LABELS[i]}</span><b>${v.toLocaleString("ja-JP")}</b>${change(chg[i])}</div>`).join("")}</div>
+  </section>
+
+  <h3 class="sec">地図での順位</h3>
+  <section class="card rank num">
+    ${all ? STORES.map((st) => { const [kw, now, prev] = st.ranks[0]; return `<div><span>「${kw}」で検索<small>${esc(st.name)}</small>${moved(now, prev)}</span><b>${now}位</b></div>`; }).join("")
+          : list[0].ranks.map(([kw, now, prev]) => `<div><span>「${kw}」で検索${moved(now, prev)}</span><b>${now}位</b></div>`).join("")}
+  </section>
+
+  ${all ? "" : `<h3 class="sec">お店を見つけた検索の言葉</h3>
+  <section class="card kw num">
+    ${[list[0].ranks[0][0], list[0].name, list[0].ranks[1][0], list[0].ranks[2][0]].map((kw, i) => `<div><span>${esc(kw)}</span><span>${Math.round(list[0].ins[0] / 9 * [1, .82, .55, .38][i]).toLocaleString("ja-JP")}回</span></div>`).join("")}
+  </section>`}
+
+  ${replied.length ? `<h3 class="sec">返信した口コミ</h3>` : ""}
+  ${replied.map((r) => `<section class="card rev">
+    ${where(r)}
+    <div class="meta">${stars(r.stars)}<span class="num">${dateLabel(r.d)}</span></div>
+    <p>${r.text ? esc(r.text) : '<span class="muted">（星だけの口コミ）</span>'}</p>
+    <div class="reply"><b>お店からの返信${r.auto ? "（AI が自動で返信）" : ""}</b>${esc(r.reply)}</div>
+  </section>`).join("")}`;
+}
+
+// ───── 画面の切り替えと操作 ─────
+const VIEWS = { numbers: viewNumbers, daily: viewDaily, reviews: viewReviews };
+let tab = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "numbers";
+function render(keepScroll) {
+  // 外に出しても本物とまちがわれないように、どの画面でもいちばん上に注意書きを出す
+  $("#view").innerHTML = `<p class="demo">これは見本の画面です。店名のほかは、売上・日報・口コミ・順位まですべて作りものです。</p>` + VIEWS[tab]();
+  document.querySelectorAll(".tabs button").forEach((b) => b.removeAttribute("aria-current"));
+  $(`.tabs button[data-tab="${tab}"]`).setAttribute("aria-current", "page");
+  document.querySelectorAll("#chips button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sel === sel));
+  const n = pendingAll().length;
+  $("#badge").hidden = !n; $("#badge").textContent = n;
+  if (!keepScroll) window.scrollTo(0, 0);
+}
+function pick(id) {
+  sel = id; render();
+  // 選んだ店舗のボタンが、横にならんだ列の中で見えるところに来るようにする
+  const chip = $(`#chips button[data-sel="${id}"]`), box = $("#chips");
+  box.scrollLeft = chip.offsetLeft - (box.clientWidth - chip.offsetWidth) / 2;
+}
+let toastTimer;
+function toast(text, undo) {
+  const el = $("#toast"), btn = $("button", el);
+  $("span", el).textContent = text;
+  btn.hidden = !undo; btn.onclick = () => { undo(); el.hidden = true; };
+  el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 6000);
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-tab],[data-act],[data-sel],[data-mode],[data-step],[data-pick],[data-claim]");
+  if (!t) return;
+  const ds = t.dataset;
+  if (ds.tab) { tab = ds.tab; history.replaceState(null, "", "#" + tab); return render(); }
+  if (ds.sel) return pick(ds.sel);
+  if (ds.mode) { dailyMode = ds.mode; return render(true); }
+  if (ds.step) { const a = draftOf(sel).a; a[ds.key] = Math.max(0, (a[ds.key] || 0) + Number(ds.step)); saveDrafts(); return render(true); }
+  if (ds.pick) { const arr = draftOf(sel).a[ds.pick], i = arr.indexOf(ds.val); i < 0 ? arr.push(ds.val) : arr.splice(i, 1); saveDrafts(); return render(true); }
+  if (ds.claim) { draftOf(sel).a.claimOn = ds.claim === "1"; saveDrafts(); return render(true); }
+  const act = ds.act;
+  if (act === "pick") pick(ds.id);
+  if (act === "toggleDays") { showAllDays = !showAllDays; render(true); }
+  if (act === "editDaily") { draftOf(sel).editing = true; render(true); }
+  if (act === "submitDaily") {
+    const dr = draftOf(sel), a = dr.a;
+    const missing = !String(a.budgetNote || "").trim() ? "budgetNote" : a.claimOn && !String(a.claim || "").trim() ? "claim" : null;
+    if (missing) { const el = $("#f-" + missing); el.scrollIntoView({ block: "center" }); el.focus(); return toast(missing === "claim" ? "クレームの内容を書いてください" : "「予算に対してひとこと」を書いてください"); }
+    dr.submittedAt = NOW; dr.editing = false; saveDrafts(); render();
+    toast(a.claimOn ? "日報を提出しました。クレームは経営にも知らせます" : "日報を提出しました");
+  }
+  if (act === "reply") {
+    const r = REVIEWS.find((x) => x.id === +ds.id), text = $(`[data-draft="${r.id}"]`).value.trim();
+    if (!text) return toast("返信の文が空です");
+    r.draft = text; r.reply = text; render(true);
+    toast("返信しました（見本なので Google には送っていません）", () => { delete r.reply; render(true); });
+  }
+});
+document.addEventListener("input", (e) => {
+  const key = e.target.dataset.field;
+  if (!key || sel === "all") return;
+  draftOf(sel).a[key] = e.target.value; saveDrafts();
+  if (key === "hours") { const x = storeOf(sel).days[TODAY - 1], h = Number(e.target.value); $("#perHour").textContent = h > 0 ? yen(x.sales / h) : "—"; }
+});
+// リンクの #numbers・#daily・#reviews で、その画面を開く
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (VIEWS[h] && h !== tab) { tab = h; render(); } });
+$("#chips").innerHTML = [["all", "全店"], ...STORES.map((s) => [s.id, s.short])].map(([id, label]) => `<button data-sel="${id}">${esc(label)}</button>`).join("");
+$("#topDate").textContent = dateLabel(TODAY);
+render();
+</script>
+</body>
+</html>
